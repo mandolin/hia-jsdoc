@@ -797,7 +797,7 @@
           {
             "id": "src/index.mjs",
             "path": "src/index.mjs",
-            "sha256": "e28f64dac3a86ef6641515e3bbbc2d2237966c6a4108d7d817b872dc3b6eefb1",
+            "sha256": "53fa7b9445057bd42a591e9dd63a3ee487b1a5502052ade955d9f536b3141fb3",
             "language": "javascript"
           },
           {
@@ -827,7 +827,7 @@
           {
             "id": "README.md",
             "path": "README.md",
-            "sha256": "b44ac3c7d4b9bf57da451aa290342359e12d9c8f5f1ce9eb2bd8943375a82d44",
+            "sha256": "61548c86281b067fb7325c0a87dca16647043ef393444839463879a8ea59ad67",
             "language": "markdown"
           },
           {

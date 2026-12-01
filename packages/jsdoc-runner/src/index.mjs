@@ -87,6 +87,7 @@ export function runHiaJsdocProject(request, context = {}) {
   // <lang><zh-CN>项目产物路径以请求输出根为基准；所有模式都核最终合并值，不能由baseConfig绕开请求边界。</zh-CN><en>Project artifact paths are relative to the requested output root; every mode checks the final merged values so baseConfig cannot bypass the request boundary.</en></lang>
   assertEffectiveProjectOutput(effectiveConfig, normalized);
   const docSourceMapEnabled = effectiveConfig.opts?.hia?.docSourceMap?.enabled === true;
+  const integration = effectiveConfig.opts.hia.integration;
   if (docSourceMapEnabled && (effectiveConfig.opts?.hia?.integration?.enabled !== true
     || effectiveConfig.opts?.hia?.integration?.outputFile !== integrationOutputFile
     || effectiveConfig.opts?.destination !== outputDirectoryRelative)) {
@@ -111,6 +112,8 @@ export function runHiaJsdocProject(request, context = {}) {
   // <lang><zh-CN>把本次已创建输出目录的真实身份固定下来；进度回调和子进程期间的联接替换不能被视为同一构建目录。</zh-CN><en>Pin the physical identity of this created output directory; a junction replacement during progress callbacks or the child process is not the same build directory.</en></lang>
   const expectedOutputReal = fs.realpathSync(normalized.outputDirectory);
   const expectedOutputStat = fs.statSync(normalized.outputDirectory);
+  // <lang><zh-CN>清除旧集成，避免本轮旧插件忽略新版本设置而认领上轮产物。</zh-CN><en>Clear a prior Integration file so an older plugin ignoring the new version cannot claim a previous build.</en></lang>
+  if (integration.enabled) fs.rmSync(path.join(normalized.outputDirectory, "hia-integration.json"), { force: true });
 
   context.reportProgress?.({
     phase: "extract",
@@ -145,7 +148,8 @@ export function runHiaJsdocProject(request, context = {}) {
       normalized.profileIds,
       diagnostics,
       execution.config.opts?.hia?.umbrella?.themeBridge?.presentation,
-      docSourceMapEnabled
+      docSourceMapEnabled,
+      integration.enabled ? integration.contractVersion ?? "0.1.0" : undefined
     )
     : [];
   // <lang><zh-CN>已确认SDK要求success至少有一个工件；真实CLI退出0仍须实际有交付工件。</zh-CN><en>The confirmed SDK requires at least one artifact for success; actual CLI exit zero still requires delivery artifacts.</en></lang>
@@ -448,9 +452,10 @@ function inferHiaJsdocInputKind(inputPath) {
  * @param {object[]} diagnostics 接收固定安全产物错误的本次可变数组。 / This invocation's mutable array receiving fixed safe artifact errors.
  * @param {object} presentation 本次preset投影的呈现bridge身份。 / Presentation bridge identity projected by this preset.
  * @param {boolean} docSourceMapEnabled 本次显式地图开关。 / Explicit map switch for this invocation.
+ * @param {string | undefined} expectedIntegrationVersion 本次请求的已知版本，未启用时为空。 / Known requested version, absent when output is disabled.
  * @returns {object[]} 已发现且身份配对的产物清单；不是完整profile语义校验。 / Discovered identity-paired artifacts, not full semantic profile validation.
  */
-function collectArtifacts(outputDirectory, profileIds, diagnostics, presentation, docSourceMapEnabled) {
+function collectArtifacts(outputDirectory, profileIds, diagnostics, presentation, docSourceMapEnabled, expectedIntegrationVersion) {
   // <lang><zh-CN>数组仅归本次构建，非法呈现工件不污染其它独立产物。</zh-CN><en>The array belongs to this build only; an invalid presentation artifact does not contaminate independent artifacts.</en></lang>
   const artifacts = [];
   if (fs.existsSync(path.join(outputDirectory, "index.html"))) {
@@ -462,12 +467,23 @@ function collectArtifacts(outputDirectory, profileIds, diagnostics, presentation
   if (fs.existsSync(path.join(outputDirectory, "hia-metadata.json"))) {
     artifacts.push(artifact("jsdoc-theme-metadata", "jsdoc-theme-metadata", "hia-metadata.json", "json", "application/json", profileIds));
   }
-  if (fs.existsSync(path.join(outputDirectory, "hia-integration.json"))) {
-    artifacts.push({
-      ...artifact("jsdoc-integration", "jsdoc-integration", "hia-integration.json", "json", "application/json", profileIds),
-      contract: "hia-jsdoc-integration",
-      contractVersion: "0.1.0"
-    });
+  if (expectedIntegrationVersion) {
+    const integrationPath = path.join(outputDirectory, "hia-integration.json");
+    // <lang><zh-CN>依据文件字节核对请求版本，旧插件即使退出成功也不能冒充新写入器。</zh-CN><en>Verify the requested version from actual bytes; an older plugin cannot claim the new writer identity even if it exits successfully.</en></lang>
+    try {
+      if (path.dirname(fs.realpathSync(integrationPath)) !== fs.realpathSync(outputDirectory)) throw new Error();
+      const integration = JSON.parse(fs.readFileSync(integrationPath, "utf8"));
+      if (integration.contract !== "hia-jsdoc-integration" || integration.contractVersion !== expectedIntegrationVersion
+        || !Array.isArray(integration.ir?.nodes)) throw new Error();
+      artifacts.push({
+        ...artifact("jsdoc-integration", "jsdoc-integration", "hia-integration.json", "json", "application/json", profileIds),
+        contract: integration.contract,
+        contractVersion: integration.contractVersion
+      });
+    } catch {
+      diagnostics.push(createDiagnostic("HIA_JSDOC_INTEGRATION_OUTPUT_INVALID",
+        "JSDoc did not produce the requested integration version.", "error"));
+    }
   }
   if (docSourceMapEnabled) {
     // <lang><zh-CN>只收集本轮真实存在且身份正确的固定 sidecar；缺失或损坏时不留下虚假产物清单。</zh-CN><en>Collect only this invocation's existing fixed sidecar with the expected identity; missing or invalid output leaves no false artifact record.</en></lang>

@@ -268,3 +268,9 @@ English. Config mode applies only nonempty out-dir/include-pattern/mode override
 The `src/command-documentation/` package directory ships `description.json`, `observations.json`, `document.hia.json`, `command.schema.json`, `document.schema.json`, `help.mjs` and `generation.json`. Maintainers run `npm run commands:check` for offline source/declaration/schema freshness checks and `npm run commands:build -- --core-module <core-entry>` to regenerate through an explicitly selected compatible core. Provenance records actual parser-call lines with unknown column units/end boundaries and SHA-256 digests of original package-relative source bytes. Digest-bound sources and assets use repository-scoped LF attributes.
 
 中文。七份资产在运行器包内分发，正常CLI只加载静态帮助。开发期重新生成显式选择core，日常离线门禁独立核真实parseArgs声明、原字节来源、schema和输出组。来源锚点仅到真实解析调用行，列单位及终点未知；限定LF属性保证跨平台摘要一致。
+
+## Opt in to Integration 0.2.0
+
+Set `options.hia.integration.contractVersion` in a project request or HIA JSDoc JSON configuration. Use a compatible plugin and theme. The runner verifies the exact produced Integration version before recording it and can pair it with a documentation source map at `1.1.0`. With no version option, the producer still asks for `0.1.0`.
+
+在项目请求或 HIA JSDoc 配置的 `options.hia.integration.contractVersion` 中填写 `"0.2.0"` 即可显式采用。旧工件继续可读，完整异常需以原注释重建。

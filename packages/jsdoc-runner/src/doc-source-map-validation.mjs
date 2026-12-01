@@ -165,7 +165,7 @@ export function validateJsdocDocSourceMap(map, integration) {
       map.privacy.sourcesContentPolicy !== "none" || map.privacy.allowAbsolutePaths !== false ||
       map.privacy.allowUncPaths !== false || map.privacy.allowPathTraversal !== false ||
       integration === null || typeof integration !== "object" || Array.isArray(integration) ||
-      integration.contract !== "hia-jsdoc-integration" || integration.contractVersion !== "0.1.0" ||
+      integration.contract !== "hia-jsdoc-integration" || !["0.1.0", "0.2.0"].includes(integration.contractVersion) ||
       integration.pluginVersion !== map.producer.version || integration.artifactKind !== "hia-integration" ||
       integration.ir?.source !== "jsdoc" || integration.ir?.version !== map.producer.version) return false;
     const sourceIds = validateSources(map.sources);

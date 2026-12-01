@@ -121,6 +121,8 @@ test("requires the current 1.1.0 contract and fixed integration artifact identit
   }
   const { map, integration } = fixture();
   integration.contractVersion = "0.2.0";
+  assert.equal(validateJsdocDocSourceMap(map, integration), true);
+  integration.contractVersion = "0.3.0";
   assert.equal(validateJsdocDocSourceMap(map, integration), false);
   integration.contractVersion = "0.1.0";
   integration.pluginVersion = "0.2.0";

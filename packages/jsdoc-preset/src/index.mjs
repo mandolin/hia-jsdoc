@@ -109,7 +109,8 @@ export function createHiaJsdocConfig(options = {}) {
         },
         integration: {
           enabled: integrationEnabled,
-          outputFile: integrationOutputFile
+          outputFile: integrationOutputFile,
+          ...(options.hia?.integration?.contractVersion === undefined ? {} : { contractVersion: options.hia.integration.contractVersion })
         },
         ...(docSourceMap === undefined ? {} : { docSourceMap: { enabled: docSourceMap.enabled } }),
         umbrella: {
@@ -131,6 +132,11 @@ export function createHiaJsdocConfig(options = {}) {
   // <lang><zh-CN>baseConfig 按既有优先级后覆盖，最终有效值仍必须符合封闭的布尔开关契约。</zh-CN><en>baseConfig retains its established later precedence, but the final effective value must still satisfy the closed boolean switch contract.</en></lang>
   const merged = mergeJsdocConfig(config, options.baseConfig ?? {});
   assertDocSourceMapOption(merged.opts?.hia?.docSourceMap);
+  // <lang><zh-CN>后覆盖也必须精确选择版本，禁用集成时仍可使用异常读取。</zh-CN><en>Late overrides must select an exact version; disabled Integration may still opt into exception reading.</en></lang>
+  const integrationVersion = merged.opts?.hia?.integration?.contractVersion;
+  if (integrationVersion !== undefined && !["0.1.0", "0.2.0"].includes(integrationVersion)) {
+    throw new TypeError("Unsupported JSDoc integration writer version.");
+  }
   return merged;
 }
 
