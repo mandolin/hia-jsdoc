@@ -18,14 +18,42 @@ consumer package installation checks.
 中文：贡献者回归使用上述三个相邻仓库，CI精确固定两个owner提交并按插件owner锁安装其JSDoc peer；普通用户按项目配置安装插件和主题，源码联调不代替安装消费验收。
 
 
-The Portal UI-locale bridge declares capability `1.0.0`, matching the current
-`@hia-doc/renderer-html` owner report. Historical `0.1.0-draft` reports remain an
-owner reader concern; the bridge does not relabel or rebuild them itself.
-中文：Portal界面语言桥接能力同步到1.0.0；旧报告由owner精确读取，桥接层不凭换号升级证据。此源码变更尚未发布npm包。
-
 HIA JSDoc is the JavaScript and JSDoc documentation umbrella workspace for HIA.
 
 This repository provides a preset, runner and bridge layer around JSDoc, `@mandolin/jsdoc-plugin-hia-sys`, `@mandolin/jsdoc-theme-hia`, user JSDoc plugins and HIA integration output.
+
+## Standalone CLI
+
+The eight HIA JSDoc packages and the native plugin and theme were published at
+`1.0.0`. In an npm project on Node.js `^22.23.4 || ^24.22.1`, install the
+[HIA JSDoc runner](https://www.npmjs.com/package/@hia-doc/jsdoc-runner/v/1.0.0)
+and pin the native plugin and theme explicitly if your project configures them directly:
+
+```sh
+npm install --save-dev --save-exact @hia-doc/jsdoc-runner@1.0.0
+npm install --save-dev --save-exact @mandolin/jsdoc-plugin-hia-sys@1.0.0 @mandolin/jsdoc-theme-hia@1.0.0
+```
+
+Save the following as `hia-jsdoc.config.json` at the project root and supply
+a documented JavaScript file at `src/index.js`:
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "inputs": [{ "path": "src/index.js" }],
+  "options": { "mode": "both" }
+}
+```
+
+```sh
+npm exec --offline -- hia-jsdoc --config hia-jsdoc.config.json
+```
+
+This generates standalone JSDoc pages and HIA Integration JSON in `dist/hia-jsdoc`.
+See the [migration guide](MIGRATION.md) for historical installations and configs.
+
+中文：运行器、原生插件和主题已发布正式版。上例同时生成独立 JSDoc 网页和 HIA Integration JSON。
+使用独立插件或主题配置时可明确固定对应的包版本，历史配置按迁移指南处理。
 
 ## Packages
 
@@ -67,10 +95,12 @@ both schemas and an explicit lossless migration API. See the
 [runner configuration reference](packages/jsdoc-runner/README.md#versioned-project-configuration).
 Integration and page-map retain exact `0.1.0` compatibility profiles; source maps
 remain `1.1.0`, while producer/presentation/UI-locale contracts remain `1.0.0`.
-These are independent wire identities, not a statement that every package is
-already published at version 1.0.0. See [profile guarantees](COMPATIBILITY.md).
+The published Portal UI-locale bridge declares capability `1.0.0`, matching
+`@hia-doc/renderer-html`. The report owner's reader handles historical
+`0.1.0-draft` reports under their original identity. See [profile guarantees](COMPATIBILITY.md).
 
-中文：配置/umbrella采用1.0.0，历史读取不改对象，迁移显式执行；必要工件身份分别承诺，不以统一换号代替兼容验证。
+中文：配置和 umbrella 元数据采用 1.0.0，历史读取保持对象身份，迁移需显式执行。
+已发布的 Portal 界面语言桥接能力为 1.0.0，旧报告由所属读取器按原身份读取。
 
 ## Optional documentation source map
 
@@ -88,8 +118,8 @@ npm run check:fixtures
 npm run release:gate
 ```
 
-## Frozen source candidate setup
+## Source checkout setup
 
-Current child package candidates and their first-party runtime dependencies are exact 1.0.0. The root workspace stays private. Check out the sibling owners at owner-sources.json commits, run npm run prepare:owners, then npm ci. Preparation does not install, rewrite manifests/locks or publish; it checks origin/HEAD/package/archive SHA/SRI and writes only ignored .owner-packages. See [MIGRATION.md](MIGRATION.md). Candidate/registry and visual/deployment qualification remain separate.
+The source workspace pins its packages and first-party runtime dependencies to 1.0.0. The root workspace stays private. Check out the sibling owners at owner-sources.json commits, run npm run prepare:owners, then npm ci. Preparation does not install, rewrite manifests/locks or publish; it checks origin/HEAD/package/archive SHA/SRI and writes only ignored .owner-packages. See [MIGRATION.md](MIGRATION.md). Candidate/registry and visual/deployment qualification remain separate.
 
 中文：源码候选的永久身份/依赖已协调；开发先准备固定owner归档再冻结安装，公开消费者不需要这套开发准备。实际发布/站点验收另验。
